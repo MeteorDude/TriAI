@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Malware Triage System - Local Working Directories & Samples
+reports/
+extracted_drops/
+sandbox_in/
+sandbox_out/
+tools/
+*.exe
+*.dll
+*.zip
+*.eml
+*.apk
+*.wsb
+!malware_sandbox.wsb

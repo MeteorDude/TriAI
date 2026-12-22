@@ -1,0 +1,4 @@
+﻿requests>=2.31.0
+oletools>=0.60.1
+flare-capa>=7.0.0
+flare-floss>=3.0.0
