@@ -1,32 +1,40 @@
+[日本語版 README はこちら](README.ja.md)
+
 # Local AI Malware Triage System
 
-ローカルLLM（Ollama + Gemma 4）と静的・動的解析ツール、Google Threat Intelligence (GTI) / VirusTotal API を連携させた Windows 向け自動マルウェアトリアージ CLI ツールです。
+An automated malware triage CLI tool for Windows that integrates local LLMs (Ollama + Gemma 4), static and dynamic analysis tools, and the Google Threat Intelligence (GTI) / VirusTotal API.
 
-## 主な機能
-- **マルチフォーマット自動判別・連鎖解析 (`auto_triage.py`)**: EML / ZIP / PDF / Office / JS・PS1・BAT / APK / ELF / PE を自動判別し、ドロップファイルも再帰的にトリアージ
-- **静的解析ツール自動連携**: `capa` による機能・MITRE ATT&CK マッピング、`floss` による難読化文字列抽出、`oletools` による Office マクロ解析を自動実行
-- **Ghidra ヘッドレス解析 (`analyze_ghidra.py` / `export_decompiled.py`)**: ネイティブバイナリの自動逆コンパイルと AI による挙動解説
-- **.NET 逆コンパイル解析 (`analyze_dotnet.py`)**: `ilspycmd` を用いた C# ソースコード抽出と AI 解析
-- **動的通信ログ解析 (`analyze_fakenet.py` / `malware_sandbox.wsb`)**: Windows Sandbox + FakeNet-NG の通信ログを AI で要約
-- **ワンクリック実行 (`解析実行.bat`)**: 検体ファイルをドラッグ＆ドロップするだけで解析からレポート表示まで自動実行
+## Key Features
+- **Multi-Format Detection & Chained Analysis (`auto_triage.py`)**: Automatically identifies EML, ZIP, PDF, Office, JS/PS1/BAT, APK, ELF, and PE files, and recursively triages dropped payloads.
+- **Automated Static Analysis Integration**: Automatically executes `capa` for capability and MITRE ATT&CK mapping, `floss` for deobfuscated string extraction, and `oletools` for Office macro analysis.
+- **Ghidra Headless Analysis (`analyze_ghidra.py` / `export_decompiled.py`)**: Performs automated decompilation of native binaries and provides AI-driven behavioral explanations.
+- **.NET Decompilation Analysis (`analyze_dotnet.py`)**: Extracts C# source code using `ilspycmd` and analyzes it with a local LLM.
+- **Dynamic Network Log Analysis (`analyze_fakenet.py` / `malware_sandbox.wsb`)**: Summarizes network traffic captured via Windows Sandbox + FakeNet-NG using AI.
+- **One-Click Execution (`解析実行.bat`)**: Simply drag and drop a sample file onto the batch script to automate the entire workflow from analysis to report generation.
 
-## セットアップ（自動インストール）
+## Setup (Automated Installation)
 
-同梱の `setup.ps1` を実行すると、作業フォルダの作成・前提ツール（Python / Ollama / Node.js / .NET SDK）・ライブラリ（`oletools` / `flare-capa` / `flare-floss` / `box-js` / `ilspycmd`）・AIモデル（`gemma4:e4b`）・APIキーの環境変数設定まで自動で行われます。
+Running the included `setup.ps1` script automatically creates working directories, installs prerequisites (Python, Ollama, Node.js, .NET SDK) and analysis libraries (`oletools`, `flare-capa`, `flare-floss`, `box-js`, `ilspycmd`), pulls the AI model (`gemma4:e4b`), and configures environment variables for API keys.
 
-1. リポジトリフォルダ内で PowerShell を開き、セットアップスクリプトを実行します:
+1. Open PowerShell inside the repository folder and run the setup script:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\setup.ps1
    ```
-   ※VRAM 12GB 以上の環境でより高精度な解析を行いたい場合は、追加で `ollama pull gemma4:12b` を実行し、`auto_triage.py` 等のモデル設定を変更してください。
+   > **Note:** If you have 12GB or more of VRAM and want higher-accuracy analysis, you can pull a larger model by running `ollama pull gemma4:12b` and updating the model configuration in `auto_triage.py` and related scripts.
 
-2. **外部バイナリツールの配置（必要な場合のみ）**:
-   - **Ghidra 12.2**（ネイティブバイナリ逆コンパイル用）: 公式サイトからダウンロードして `tools\` フォルダに展開し、`analyze_ghidra.py` のパス設定を環境に合わせて指定してください。
-   - **FakeNet-NG 3.5 & Windows Sandbox**（動的通信解析用）: Windows の機能から「Windows サンドボックス」を有効化し、[FakeNet-NG](https://github.com) を配置のうえ、`malware_sandbox.wsb` 内の `<HostFolder>` をご自身のフォルダパスに書き換えてください。
+2. **External Binary Tools Setup (Optional)**:
+   - **Ghidra 12.2** (for native binary decompilation): Download it from the official website, extract it into the `tools\` directory, and update the Ghidra path in `analyze_ghidra.py` to match your environment.
+   - **FakeNet-NG 3.5 & Windows Sandbox** (for dynamic traffic analysis): Enable **Windows Sandbox** via Windows Features, place [FakeNet-NG](https://github.com) in your environment, and update `<HostFolder>` inside `malware_sandbox.wsb` to point to your local directory.
 
-## 使い方
-コマンドプロンプトから実行するか、`解析実行.bat` に検体ファイルをドラッグ＆ドロップします。
+## Usage
+Run the tool from the Command Prompt, or drag and drop a sample file onto `解析実行.bat`:
 ```cmd
-python auto_triage.py <検体ファイルパス>
+python auto_triage.py <path_to_sample>
 ```
-解析完了後、`reports/` フォルダ内に Markdown 形式のトリアージレポートが自動生成されます。
+Once the analysis completes, a Markdown triage report is automatically generated inside the `reports/` directory.
+
+## Disclaimer
+This tool is intended strictly for educational purposes, security research, and authorized malware analysis. Do not run suspicious samples outside of an isolated environment (such as a virtual machine or Windows Sandbox). The author assumes no responsibility or liability for any damage, data loss, or misuse resulting from the use of this tool.
+
+## License
+This project is licensed under the [MIT License](LICENSE).
