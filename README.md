@@ -10,47 +10,19 @@
 - **動的通信ログ解析 (`analyze_fakenet.py` / `malware_sandbox.wsb`)**: Windows Sandbox + FakeNet-NG の通信ログを AI で要約
 - **ワンクリック実行 (`解析実行.bat`)**: 検体ファイルをドラッグ＆ドロップするだけで解析からレポート表示まで自動実行
 
-## 事前準備
+## セットアップ（自動インストール）
 
-### 1. Python 環境とライブラリの導入
-**Python 3.12+** をインストールし、依存パッケージを導入します（`oletools` 等が含まれます）。
-```cmd
-pip install -r requirements.txt
-```
+同梱の `setup.ps1` を実行すると、作業フォルダの作成・前提ツール（Python / Ollama / Node.js / .NET SDK）・ライブラリ（`oletools` / `flare-capa` / `flare-floss` / `box-js` / `ilspycmd`）・AIモデル（`gemma4:e4b`）・APIキーの環境変数設定まで自動で行われます。
 
-### 2. Ollama と Gemma 4 モデルの導入
-[Ollama](https://ollama.com) をインストールし、PCのGPU（VRAM）容量に合わせて **どちらか一方** のモデルを取得してください。
-- **軽量・高速モデル（VRAM 8GB 以下の環境向け）**:
-  ```cmd
-  ollama pull gemma4:e4b
-  ```
-- **高精度モデル（VRAM 12GB 以上の環境向け）**:
-  ```cmd
-  ollama pull gemma4:12b
-  ```
-※使用するモデル名は `auto_triage.py` 等の設定箇所に合わせて変更してください。
+1. リポジトリフォルダ内で PowerShell を開き、セットアップスクリプトを実行します:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\setup.ps1
+   ```
+   ※VRAM 12GB 以上の環境でより高精度な解析を行いたい場合は、追加で `ollama pull gemma4:12b` を実行し、`auto_triage.py` 等のモデル設定を変更してください。
 
-### 3. 外部解析ツールの導入・配置
-解析対象に合わせて必要なツールを導入し、環境変数 `PATH` を通すか、スクリプト内のパス設定に合わせて配置してください。
-- **capa / floss**: [Mandiant capa](https://github.com/mandiant/capa) / [Mandiant FLOSS](https://github.com/mandiant/flare-floss) の Windows バイナリを取得して `PATH` に追加
-- **box-js**（JS / WSH 解析用）:
-  ```cmd
-  npm install -g box-js
-  ```
-- **ilspycmd**（.NET 解析用）:
-  ```cmd
-  dotnet tool install --global ilspycmd
-  ```
-- **Ghidra 12.2**（ネイティブバイナリ逆コンパイル用）: 公式サイトからダウンロードして展開し、`analyze_ghidra.py` のパス設定を環境に合わせて指定
-- **FakeNet-NG 3.5 & Windows Sandbox**（動的通信解析用）:
-  1. Windows の機能から「Windows サンドボックス」を有効化
-  2. [FakeNet-NG](https://github.com/mandiant/flare-fakenet-ng) を配置し、`malware_sandbox.wsb` 内の `<HostFolder>` をご自身のフォルダパスに書き換え
-
-### 4. GTI / VirusTotal API キーの設定（任意）
-IoC（ハッシュ・IP・ドメイン等）の外部レピュテーション照会を行う場合は、環境変数に API キーを設定します（未設定の場合はローカル解析のみで動作します）。
-```cmd
-setx GTI_API_KEY "あなたのAPIキー"
-```
+2. **外部バイナリツールの配置（必要な場合のみ）**:
+   - **Ghidra 12.2**（ネイティブバイナリ逆コンパイル用）: 公式サイトからダウンロードして `tools\` フォルダに展開し、`analyze_ghidra.py` のパス設定を環境に合わせて指定してください。
+   - **FakeNet-NG 3.5 & Windows Sandbox**（動的通信解析用）: Windows の機能から「Windows サンドボックス」を有効化し、[FakeNet-NG](https://github.com) を配置のうえ、`malware_sandbox.wsb` 内の `<HostFolder>` をご自身のフォルダパスに書き換えてください。
 
 ## 使い方
 コマンドプロンプトから実行するか、`解析実行.bat` に検体ファイルをドラッグ＆ドロップします。
