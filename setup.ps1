@@ -51,12 +51,23 @@ if (Get-Command "dotnet" -ErrorAction SilentlyContinue) {
     dotnet tool install --global ilspycmd
 }
 
-# 5. Ollama モデル (Gemma 4) のダウンロード
-Write-Host "`n[5/6] Ollama モデル (gemma4:e4b) をダウンロードしています..." -ForegroundColor Yellow
+# 5. Ollama モデル (Gemma 4) の選択とダウンロード
+Write-Host "`n[5/6] ダウンロードする Ollama モデルを選択してください:" -ForegroundColor Yellow
+Write-Host "  1: gemma4:e4b  (軽量・高速 / VRAM 8GB以下向け)" -ForegroundColor White
+Write-Host "  2: gemma4:12b  (高精度 / VRAM 12GB以上向け)" -ForegroundColor White
+Write-Host "  3: 両方ダウンロード" -ForegroundColor White
+Write-Host "  4: スキップ" -ForegroundColor Gray
+$choice = Read-Host "番号を入力してください (1-4)"
+
 if (Get-Command "ollama" -ErrorAction SilentlyContinue) {
-    ollama pull gemma4:e4b
+    switch ($choice) {
+        "1" { ollama pull gemma4:e4b }
+        "2" { ollama pull gemma4:12b }
+        "3" { ollama pull gemma4:e4b; ollama pull gemma4:12b }
+        default { Write-Host "  [-] モデルのダウンロードをスキップしました。" -ForegroundColor Gray }
+    }
 } else {
-    Write-Host "  [Warning] Ollama のパスがまだ通っていません。PC再起動後に 'ollama pull gemma4:e4b' を実行してください。" -ForegroundColor Red
+    Write-Host "  [Warning] Ollama のパスが未反映です。再起動後に 'ollama pull gemma4:e4b' 等を実行してください。" -ForegroundColor Red
 }
 
 # 6. GTI / VirusTotal API キーの対話式設定
