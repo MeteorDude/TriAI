@@ -13,13 +13,13 @@
 
 ## セットアップ（自動インストール）
 
-同梱の `setup.ps1` を実行すると、作業フォルダの作成・前提ツール（Python / Ollama / Node.js / .NET SDK）・ライブラリ（`oletools` / `flare-capa` / `flare-floss` / `box-js` / `ilspycmd`）・AIモデル（`gemma4:e4b`）・APIキーの環境変数設定まで自動で行われます。
+同梱の `setup.ps1` を実行すると、作業フォルダの作成・前提ツール（Python / Ollama / Node.js / .NET SDK）・ライブラリ（`oletools` / `flare-capa` / `flare-floss` / `box-js` / `ilspycmd`）・AIモデルの選択とダウンロード・APIキーの環境変数設定まで自動で行われます。
 
 1. リポジトリフォルダ内で PowerShell を開き、セットアップスクリプトを実行します:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\setup.ps1
    ```
-   ※VRAM 12GB 以上の環境でより高精度な解析を行いたい場合は、追加で `ollama pull gemma4:12b` を実行し、`auto_triage.py` 等のモデル設定を変更してください。
+   ※セットアップ実行時に、ご使用の環境（GPU の VRAM 容量など）に合わせてダウンロード・使用するモデルを選択できます（標準環境向けの `gemma4:e4b` や、VRAM 12GB 以上の環境で高精度な解析を行う `gemma4:12b` など）。
 
 2. **外部バイナリツールの配置（必要な場合のみ）**:
    - **Ghidra 12.2**（ネイティブバイナリ逆コンパイル用）: 公式サイトからダウンロードして `tools\` フォルダに展開し、`analyze_ghidra.py` のパス設定を環境に合わせて指定してください。

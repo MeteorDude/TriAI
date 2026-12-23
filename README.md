@@ -14,13 +14,11 @@ An automated malware triage CLI tool for Windows that integrates local LLMs (Oll
 
 ## Setup (Automated Installation)
 
-Running the included `setup.ps1` script automatically creates working directories, installs prerequisites (Python, Ollama, Node.js, .NET SDK) and analysis libraries (`oletools`, `flare-capa`, `flare-floss`, `box-js`, `ilspycmd`), pulls the AI model (`gemma4:e4b`), and configures environment variables for API keys.
+Running the included `setup.ps1` script automatically creates working directories, installs prerequisites (Python, Ollama, Node.js, .NET SDK) and analysis libraries (`oletools`, `flare-capa`, `flare-floss`, `box-js`, `ilspycmd`), lets you select and pull an AI model (such as `gemma4:e4b` or `gemma4:12b` based on your GPU VRAM), and configures environment variables for API keys.
 
 1. Open PowerShell inside the repository folder and run the setup script:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\setup.ps1
-   ```
-   > **Note:** If you have 12GB or more of VRAM and want higher-accuracy analysis, you can pull a larger model by running `ollama pull gemma4:12b` and updating the model configuration in `auto_triage.py` and related scripts.
 
 2. **External Binary Tools Setup (Optional)**:
    - **Ghidra 12.2** (for native binary decompilation): Download it from the official website, extract it into the `tools\` directory, and update the Ghidra path in `analyze_ghidra.py` to match your environment.
