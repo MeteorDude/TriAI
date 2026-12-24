@@ -12,7 +12,7 @@ if "%~1"=="" (
 :loop
 if "%~1"=="" goto end
 echo [*] Analyzing: "%~nx1"
-python auto_triage.py "%~1"
+python triai.py "%~1"
 if errorlevel 1 (
     echo [ERROR] Python script exited with an error.
 )
