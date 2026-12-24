@@ -41,3 +41,4 @@ if "%TRIAI_LANG%"=="ja" (
     echo [+] Triage completed.
 )
 pause
+exit /b 0
