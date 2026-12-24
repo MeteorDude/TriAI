@@ -66,9 +66,9 @@ TriAI/
 
 ## Acknowledgments
 This project leverages the following open-source tools and frameworks:
-- [CAPA](https://github.com), [FLOSS](https://github.com), and [FakeNet-NG](https://github.com) by Mandiant (FLARE)
+- [CAPA](https://github.com/mandiant/capa), [FLOSS](https://github.com/mandiant/flare-floss), and [FakeNet-NG](https://github.com/mandiant/flare-fakenet-ng) by Mandiant (FLARE)
 - [Ghidra](https://ghidra-sre.org) by NSA
-- [oletools](https://github.com), [box-js](https://github.com), and [ILSpy](https://github.com)
+- [oletools](https://github.com/decalage2/oletools), [box-js](https://github.com/capacitorset/box-js), and [ILSpy](https://github.com/icsharpcode/ilspy)
 - [Ollama](https://ollama.com) & Google Gemma
 
 ## Disclaimer

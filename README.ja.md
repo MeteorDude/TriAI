@@ -10,7 +10,7 @@
 - **Ghidra ヘッドレス解析 (`analyze_ghidra.py` / `export_decompiled.py`)**: ネイティブバイナリの自動逆コンパイルと AI による挙動解説
 - **.NET 逆コンパイル解析 (`analyze_dotnet.py`)**: `ilspycmd` を用いた C# ソースコード抽出と AI 解析
 - **動的通信ログ解析 (`analyze_fakenet.py` / `malware_sandbox.wsb`)**: Windows Sandbox + FakeNet-NG で取得した通信や DNS/HTTP ログを AI で要約
-- **ワンクリック実行 (`解析実行.bat`)**: 検体ファイルをドラッグ＆ドロップするだけで解析からレポート表示まで自動実行
+- **ワンクリック実行 (`run_triai.bat`)**: 検体ファイルをドラッグ＆ドロップするだけで解析からレポート表示まで自動実行
 
 ## セットアップ（自動インストール）
 
@@ -29,7 +29,7 @@
 ## 使い方
 
 ### 静的・連鎖トリアージ (`triai.py`)
-コマンドプロンプトから実行するか、`解析実行.bat` に検体ファイルをドラッグ＆ドロップします。
+コマンドプロンプトから実行するか、`run_triai.bat` に検体ファイルをドラッグ＆ドロップします。
 ```cmd
 python triai.py <検体ファイルパス>
 ```
@@ -58,7 +58,7 @@ TriAI/
 ├── malware_sandbox.wsb      # Windows サンドボックス設定ファイル（sandbox_in を C:\sample にマウント）
 ├── setup.ps1                # 環境構築・AIモデル自動セットアップスクリプト
 ├── requirements.txt         # Python 依存ライブラリ一覧
-├── 解析実行.bat             # ドラッグ＆ドロップで解析を実行するバッチファイル
+├── run_triai.bat            # ドラッグ＆ドロップで解析を実行するバッチファイル
 ├── sandbox_in/              # Windows サンドボックス用共有フォルダ（セットアップ時に作成）
 ├── tools/                   # Ghidra などの外部ツール配置用フォルダ（セットアップ時に作成）
 └── reports/                 # 解析レポート（Markdown）の自動出力先フォルダ
@@ -66,9 +66,9 @@ TriAI/
 
 ## 謝辞（Acknowledgments）
 本ツールは以下の優れたオープンソースツールおよびフレームワークを活用しています:
-- [CAPA](https://github.com) / [FLOSS](https://github.com) / [FakeNet-NG](https://github.com) (Mandiant / FLARE)
-- [Ghidra](https://ghidra-sre.org) (NSA)
-- [oletools](https://github.com) / [box-js](https://github.com) / [ILSpy](https://github.com)
+- [CAPA](https://github.com/mandiant/capa), [FLOSS](https://github.com/mandiant/flare-floss), and [FakeNet-NG](https://github.com/mandiant/flare-fakenet-ng) by Mandiant (FLARE)
+- [Ghidra](https://ghidra-sre.org) by NSA
+- [oletools](https://github.com/decalage2/oletools), [box-js](https://github.com/capacitorset/box-js), and [ILSpy](https://github.com/icsharpcode/ilspy)
 - [Ollama](https://ollama.com) & Google Gemma
 
 ## 免責事項
