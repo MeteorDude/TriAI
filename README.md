@@ -35,6 +35,8 @@ python triai.py <path_to_sample> [--lang en|ja]
 ```
 Once the analysis completes, a Markdown triage report is automatically generated inside the `reports/` directory.
 
+> **Extracted Payloads & Artifacts:** When analyzing droppers, email attachments (`.eml`), archives (`.zip`/`.iso`/`.7z`), or packed APKs, all extracted second-stage payloads and embedded files are automatically saved inside the `extracted_drops/` directory for further manual inspection or dynamic analysis in Windows Sandbox.
+
 ### Dynamic Network Analysis (Windows Sandbox + FakeNet-NG)
 You can safely capture network traffic inside an isolated Windows Sandbox environment using FakeNet-NG and analyze the logs with `analyze_fakenet.py`:
 
@@ -61,6 +63,7 @@ TriAI/
 ├── run_triai.bat            # One-click drag-and-drop execution batch file
 ├── sandbox_in/              # Shared host folder for Windows Sandbox (create on setup)
 ├── tools/                   # Directory for external binaries like Ghidra (create on setup)
+├── extracted_drops          # Output directory for extracted payloads and dropped files 
 └── reports/                 # Output directory for generated Markdown reports
 ```
 
