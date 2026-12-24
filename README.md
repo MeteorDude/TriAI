@@ -85,8 +85,3 @@ This project is licensed under the [MIT License](LICENSE).
 You do not need a paid Google Threat Intelligence (GTI) enterprise license to try this tool:
 - **Free Option**: Register a free account on [VirusTotal Community](https://virustotal.com) and set your Public API key to `GTI_API_KEY` (up to 500 lookups/day, 4 requests/min for personal/research use).
 - **Privacy Safe**: `triai.py` only queries file hashes (`SHA256`) and extracted domains/IPs. **It never uploads your sample files** to VirusTotal or GTI. If `GTI_API_KEY` is omitted, the tool runs 100% offline using only local analysis tools and Ollama.
-
-### 無料の VirusTotal API キーで試す（完全オフライン動作にも対応）
-有償の Google Threat Intelligence (GTI) ライセンスがなくても、以下の方法で手軽に試すことができます。
-- **無料枠での体験**: [VirusTotal Community](https://virustotal.com) で無料アカウントを作成し、発行された Public API キーを環境変数 `GTI_API_KEY` に設定すれば、個人検証・研究目的ですぐに脅威インテリジェンス連携を体験できます（1日500回・1分4回まで）。
-- **ファイル非送信＆完全オフライン対応**: `triai.py` が照会するのはファイルのハッシュ値（`SHA256`）と抽出された通信先（ドメイン・IP）のみであり、**検体ファイル本体を VirusTotal や GTI にアップロードすることは一切ありません**。また、`GTI_API_KEY` を未設定のままにすれば、外部通信を一切行わない**完全オフライン環境**（ローカル解析ツール＋Ollama のみ）で動作します。
