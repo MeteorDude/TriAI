@@ -10,7 +10,7 @@
 - **Ghidra Headless Analysis (`analyze_ghidra.py` / `export_decompiled.py`)**: Performs automated decompilation of native binaries and provides AI-driven behavioral explanations.
 - **.NET Decompilation Analysis (`analyze_dotnet.py`)**: Extracts C# source code using `ilspycmd` and analyzes it with a local LLM.
 - **Dynamic Network Log Analysis (`analyze_fakenet.py` / `malware_sandbox.wsb`)**: Captures network traffic inside Windows Sandbox using FakeNet-NG and summarizes DNS/HTTP logs with AI.
-- **One-Click Execution (`解析実行.bat`)**: Simply drag and drop a file onto the batch script to automate the entire workflow from analysis to report generation.
+- **One-Click Execution (`run_triai.bat`)**: Simply drag and drop a file onto the batch script to automate the entire workflow from analysis to report generation.
 
 ## Setup (Automated Installation)
 
@@ -29,9 +29,9 @@ Running the included `setup.ps1` script automatically creates working directorie
 ## Usage
 
 ### Static & Chained Triage (`triai.py`)
-Run the tool from the Command Prompt, or drag and drop a sample file onto `解析実行.bat`:
+Run the tool from the Command Prompt, or drag and drop a sample file onto `run_triai.bat`:
 ```cmd
-python triai.py <path_to_sample>
+python triai.py <path_to_sample> [--lang en|ja]
 ```
 Once the analysis completes, a Markdown triage report is automatically generated inside the `reports/` directory.
 
@@ -58,7 +58,7 @@ TriAI/
 ├── malware_sandbox.wsb      # Windows Sandbox configuration (mounts sandbox_in to C:\sample)
 ├── setup.ps1                # Automated environment & model setup script
 ├── requirements.txt         # Python dependencies
-├── 解析実行.bat             # One-click drag-and-drop execution batch file
+├── run_triai.bat            # One-click drag-and-drop execution batch file
 ├── sandbox_in/              # Shared host folder for Windows Sandbox (create on setup)
 ├── tools/                   # Directory for external binaries like Ghidra (create on setup)
 └── reports/                 # Output directory for generated Markdown reports

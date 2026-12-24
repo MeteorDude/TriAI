@@ -27,7 +27,12 @@ if "%LANG_CHOICE%"=="2" (
     echo [+] Starting triage in English mode...
 )
 
-python triai.py "%~1" --lang %TRIAI_LANG%
+where python3 >nul 2>nul
+if %errorlevel%==0 (
+    python3 triai.py "%~1" --lang %TRIAI_LANG%
+) else (
+    python triai.py "%~1" --lang %TRIAI_LANG%
+)
 
 echo.
 if "%TRIAI_LANG%"=="ja" (

@@ -1,4 +1,25 @@
 import sys
+
+LANG_MODE = "ja"
+_clean_argv = [sys.argv[0]]
+_i = 1
+while _i < len(sys.argv):
+    if sys.argv[_i] in ("--lang", "-l") and _i + 1 < len(sys.argv):
+        LANG_MODE = sys.argv[_i + 1].lower()
+        _i += 2
+    elif sys.argv[_i].startswith("--lang="):
+        LANG_MODE = sys.argv[_i].split("=", 1)[1].lower()
+        _i += 1
+    else:
+        _clean_argv.append(sys.argv[_i])
+        _i += 1
+sys.argv = _clean_argv
+if LANG_MODE not in ("en", "ja"):
+    LANG_MODE = "ja"
+
+def tr(ja_text: str, en_text: str) -> str:
+    return en_text if LANG_MODE == "en" else ja_text
+
 import os
 import re
 import math
@@ -78,9 +99,9 @@ def check_file_category(file_path: Path) -> tuple[str, str]:
 
     # 1. 実行ファイル・バイナリ (Windows PE / Linux ELF)
     if header.startswith(b'MZ'):
-        return "binary", "Windows 実行ファイル / DLL (PEバイナリ)"
+        return "binary", tr("Windows 実行ファイル / DLL (PEバイナリ)", "Windows Executable / DLL (PE Binary)")
     if header.startswith(b'\x7fELF'):
-        return "binary", "Linux 実行ファイル / 共有ライブラリ (ELFバイナリ)"
+        return "binary", tr("Linux 実行ファイル / 共有ライブラリ (ELFバイナリ)", "Linux Executable / Shared Library (ELF Binary)")
 
     # 2. ZIP / Android APK / 新形式Office (OOXML)
     if header.startswith(b'PK\x03\x04'):
@@ -89,35 +110,35 @@ def check_file_category(file_path: Path) -> tuple[str, str]:
                 with zipfile.ZipFile(file_path, 'r') as zf:
                     names = zf.namelist()
                     if 'AndroidManifest.xml' in names and any(n.endswith('.dex') for n in names):
-                        return "apk", "Android アプリケーションパッケージ (APK)"
+                        return "apk", tr("Android アプリケーションパッケージ (APK)", "Android Application Package (APK)")
                     if any(n.startswith('word/') for n in names):
-                        return "office", "新形式 Office 文書 (OOXML: DOCX)"
+                        return "office", tr("新形式 Office 文書 (OOXML: DOCX)", "Modern Office Document (OOXML: DOCX)")
                     if any(n.startswith('xl/') for n in names):
-                        return "office", "新形式 Office 文書 (OOXML: XLSX)"
+                        return "office", tr("新形式 Office 文書 (OOXML: XLSX)", "Modern Office Document (OOXML: XLSX)")
                     if any(n.startswith('ppt/') for n in names):
-                        return "office", "新形式 Office 文書 (OOXML: PPTX)"
+                        return "office", tr("新形式 Office 文書 (OOXML: PPTX)", "Modern Office Document (OOXML: PPTX)")
                     if '[Content_Types].xml' in names:
-                        return "office", "新形式 Office 文書 (OOXML)"
+                        return "office", tr("新形式 Office 文書 (OOXML)", "Modern Office Document (OOXML)")
             except Exception:
                 pass
-        return "archive", "ZIP 圧縮アーカイブ"
+        return "archive", tr("ZIP 圧縮アーカイブ", "ZIP Compressed Archive")
 
     # ★ここを追加：2.5 旧形式 Office / 複合バイナリ文書 (OLE2: DOC / XLS / PPT / 拡張子偽装DOCX)
     if header.startswith(b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'):
-        return "office", "旧形式 Office 文書 / 複合バイナリ (OLE2)"
+        return "office", tr("旧形式 Office 文書 / 複合バイナリ (OLE2)", "Legacy Office Document / Compound Binary (OLE2)")
 
     # 3. メールファイル (.eml) 判定
     ext = file_path.suffix.lower()
     if ext == '.eml' or re.match(rb'^(Return-Path:|Received:|From:|To:|Subject:|MIME-Version:|Date:)', header, re.IGNORECASE):
-        return "eml", "電子メールファイル (.eml)"
+        return "eml", tr("電子メールファイル (.eml)", "Email Message File (.eml)")
 
     # 3.5 PDF ドキュメント
     if header.startswith(b'%PDF'):
-        return "pdf", "PDF ドキュメント"
+        return "pdf", tr("PDF ドキュメント", "PDF Document")
 
     # 3.6 Microsoft Cabinet アーカイブ (.cab / 拡張子偽装対応)
     if header.startswith(b'MSCF'):
-        return "cab", "Microsoft Cabinet アーカイブ (CAB)"
+        return "cab", tr("Microsoft Cabinet アーカイブ (CAB)", "Microsoft Cabinet Archive (CAB)")
 
     # 4. 7-Zip 対応アーカイブ (RAR4/RAR5, 7z, GZIP, XZ/TXZ, TAR, ISO)
     sevenzip_sigs = [
@@ -134,22 +155,22 @@ def check_file_category(file_path: Path) -> tuple[str, str]:
 
     # 5. 不明バイナリ (XOR暗号化コンテナ等の可能性あり)
     if b'\x00' in header and not (header.startswith(b'\xff\xfe') or header.startswith(b'\xfe\xff')):
-        return "unsupported", "不明なバイナリデータ（非テキスト・非PE/ELF）"
+        return "unsupported", tr("不明なバイナリデータ（非テキスト・非PE/ELF）", "Unknown Binary Data (Non-text / Non-PE/ELF)")
 
-    return "script", "テキスト / スクリプト形式"
+    return "script", tr("テキスト / スクリプト形式", "Text / Script Format")
 
 # ==========================================
 # フェーズ3：GTI API 連携モジュール
 # ==========================================
 def query_gti_file(file_hash: str) -> tuple[str, bool, list[tuple[str, str]]]:
     if not GTI_API_KEY:
-        return "GTI_API_KEY 未設定のため外部API照会をスキップしました（ローカル解析モードで実行）", False, []
+        return tr("GTI_API_KEY 未設定のため外部API照会をスキップしました（ローカル解析モードで実行）", "GTI_API_KEY not set; skipped external API lookup (running in local mode)."), False, []
     headers = {"x-apikey": GTI_API_KEY}
 
     try:
         resp = requests.get(f"{BASE_URL}/files/{file_hash}", headers=headers, timeout=25)
         if resp.status_code == 404:
-            return "GTI データベース未登録（完全な新種・未公開検体の可能性が高い）", False, []
+            return tr("GTI データベース未登録（完全な新種・未公開検体の可能性が高い）", "Unregistered in GTI Database (Likely a brand-new or private sample)."), False, []
         if resp.status_code != 200:
             return f"GTI 照会エラー (HTTP {resp.status_code})", False, []
 
@@ -233,16 +254,31 @@ def query_gti_file(file_hash: str) -> tuple[str, bool, list[tuple[str, str]]]:
 
         is_malicious = (malicious > 0) or (len(actors) > 0) or (len(families) > 0)
 
-        summary_lines = [
-            f"- 検知エンジン数: {malicious} (悪性) / {suspicious} (不審) / 全 {total} エンジン",
-            f"- GTI 総合判定: {gti_verdict} / 深刻度: {gti_severity} / 推定ラベル: {suggested_label}",
-            f"- 関連ファミリー (GTI): {', '.join(families) if families else '特定なし'}",
-            f"- 関連脅威アクター (GTI): {', '.join(actors) if actors else '特定なし'}",
-            f"- GTI観測済み通信先 (C2候補): {', '.join(contacted_c2[:6]) if contacted_c2 else 'GTI上の通信記録なし'}",
-            f"- 過去の観測ファイル名例: {names if names else 'なし'}",
-            f"- 特徴タグ: {tags if tags else 'なし'}",
-            f"- GTI観測済みドロップファイル(悪性検知のみ): {', '.join(dropped_gti_files[:5]) if dropped_gti_files else '悪性ドロップ記録なし'}"
-        ]
+        if LANG_MODE == "en":
+            _v = "N/A" if gti_verdict == "情報なし" else gti_verdict
+            _s = "N/A" if gti_severity == "情報なし" else gti_severity
+            _l = "Unknown" if suggested_label == "不明" else suggested_label
+            summary_lines = [
+                f"- Detection Engines: {malicious} (Malicious) / {suspicious} (Suspicious) / Total {total} engines",
+                f"- GTI Verdict: {_v} / Severity: {_s} / Suggested Label: {_l}",
+                f"- Associated Families (GTI): {', '.join(families) if families else 'None identified'}",
+                f"- Associated Threat Actors (GTI): {', '.join(actors) if actors else 'None identified'}",
+                f"- GTI Observed Network C2: {', '.join(contacted_c2[:6]) if contacted_c2 else 'No network records on GTI'}",
+                f"- Observed Filenames: {names if names else 'None'}",
+                f"- Tags: {tags if tags else 'None'}",
+                f"- GTI Observed Dropped Files (Malicious only): {', '.join(dropped_gti_files[:5]) if dropped_gti_files else 'No malicious drops recorded'}"
+            ]
+        else:
+            summary_lines = [
+                f"- 検知エンジン数: {malicious} (悪性) / {suspicious} (不審) / 全 {total} エンジン",
+                f"- GTI 総合判定: {gti_verdict} / 深刻度: {gti_severity} / 推定ラベル: {suggested_label}",
+                f"- 関連ファミリー (GTI): {', '.join(families) if families else '特定なし'}",
+                f"- 関連脅威アクター (GTI): {', '.join(actors) if actors else '特定なし'}",
+                f"- GTI観測済み通信先 (C2候補): {', '.join(contacted_c2[:6]) if contacted_c2 else 'GTI上の通信記録なし'}",
+                f"- 過去の観測ファイル名例: {names if names else 'なし'}",
+                f"- 特徴タグ: {tags if tags else 'なし'}",
+                f"- GTI観測済みドロップファイル(悪性検知のみ): {', '.join(dropped_gti_files[:5]) if dropped_gti_files else '悪性ドロップ記録なし'}"
+            ]
         return "\n".join(summary_lines), is_malicious, extra_iocs
 
     except Exception as e:
@@ -444,7 +480,7 @@ def try_auto_xor_decrypt(file_path: Path) -> tuple[str, Path | None]:
 
         head = data[:16]
         known_sigs = [
-            (b"MSCF", ".cab", "Microsoft Cabinet アーカイブ (CAB)"),
+            (b"MSCF", ".cab", tr("Microsoft Cabinet アーカイブ (CAB)", "Microsoft Cabinet Archive (CAB)")),
             (b"MZ", ".exe", "Windows 実行ファイル / DLL (PE)"),
             (b"PK\x03\x04", ".zip", "ZIP アーカイブ"),
         ]
@@ -769,17 +805,17 @@ def extract_all_binary_clues(bin_path: Path) -> tuple[str, list[tuple[str, str]]
 def analyze_large_text_in_chunks(file_name: str, full_text: str, chunk_size: int = 3800, max_chunks: int = 6) -> str:
     """長大な抽出テキストをチャンク分割し、Gemma 4 で連続解析（Map-Reduce要約）を行う"""
     if not full_text.strip():
-        return "（抽出可能な特徴文字列が見つかりませんでした）"
+        return tr("（抽出可能な特徴文字列が見つかりませんでした）", "(No extractable characteristic strings found)")
 
     chunks = [full_text[i:i + chunk_size] for i in range(0, len(full_text), chunk_size)]
     total_chunks = len(chunks)
     target_chunks = chunks[:max_chunks]
 
-    print(f"  -> [Chunk Analysis] 全 {len(full_text):,} 文字を {len(target_chunks)} チャンク（全 {total_chunks} 分割中）で連続解析します...")
+    print(tr(f"  -> [Chunk Analysis] 全 {len(full_text):,} 文字を {len(target_chunks)} チャンク（全 {total_chunks} 分割中）で連続解析します...", f"  -> [Chunk Analysis] Analyzing {len(full_text):,} chars across {len(target_chunks)} chunk(s) (of {total_chunks} total)..."))
 
     chunk_summaries = []
     for idx, chunk_text in enumerate(target_chunks, 1):
-        print(f"     * チャンク {idx}/{len(target_chunks)} を AI 解析中...", end="", flush=True)
+        print(tr(f"     * チャンク {idx}/{len(target_chunks)} を AI 解析中...", f"     * Analyzing chunk {idx}/{len(target_chunks)} with AI..."), end="", flush=True)
         chunk_prompt = f"""
 あなたはマルウェア解析エンジニアです。以下は検体 `{file_name}` から抽出された文字列データの一部（パート {idx}/{len(target_chunks)}）です。
 このパートに含まれる「悪性・不審な挙動、外部通信先（URL/IP）、機密パスへのアクセス、コマンド実行、暗号化処理、または正規ツールとしての特徴」だけを、**元データにある文字列を `` で引用しながら簡潔な箇条書き（最大5行）**で抽出してください。
@@ -788,6 +824,13 @@ def analyze_large_text_in_chunks(file_name: str, full_text: str, chunk_size: int
 === 解析データ (パート {idx}/{len(target_chunks)}) ===
 {chunk_text}
 """
+        if LANG_MODE == "en":
+            chunk_prompt = (
+                f"You are a malware analysis engineer. Below is part {idx}/{len(target_chunks)} of extracted string data from `{file_name}`.\n"
+                f"Extract ONLY malicious/suspicious behaviors, external C2 endpoints (URLs/IPs), sensitive path access, command execution, encryption, or legitimate tool traits in concise bullet points (max 5 lines), quoting exact strings from the input using backticks.\n"
+                f"If there is nothing noteworthy, reply ONLY with 'No notable suspicious indicators'. Omit greetings.\n\n"
+                f"=== Analysis Data (Part {idx}/{len(target_chunks)}) ===\n{chunk_text}\n"
+            )
         try:
             res = ollama.chat(
                 model=MODEL_NAME,
@@ -796,7 +839,7 @@ def analyze_large_text_in_chunks(file_name: str, full_text: str, chunk_size: int
                 options={'temperature': 0.1, 'num_ctx': 8192}
             )
             summary = res.get('message', {}).get('content', '').strip()
-            print(" 完了")
+            print(tr(" 完了", " Done"))
             if summary and "特筆すべき不審要素なし" not in summary:
                 chunk_summaries.append(f"■ パート {idx}/{len(target_chunks)} 抽出要点:\n{summary}")
         except Exception as e:
@@ -804,7 +847,7 @@ def analyze_large_text_in_chunks(file_name: str, full_text: str, chunk_size: int
             chunk_summaries.append(f"■ パート {idx}/{len(target_chunks)} 解析エラー: {e}")
 
     header = (
-        f"【チャンク分割連続解析サマリー】\n"
+        tr("【チャンク分割連続解析サマリー】\n", "[Chunked Sequential Analysis Summary]\n") +
         f"- 対象データ総量: {len(full_text):,} 文字（{chunk_size:,} 文字 × {len(target_chunks)} チャンクを網羅解析）\n"
     )
     if total_chunks > max_chunks:
@@ -825,7 +868,7 @@ def run_binary_analysis(file_path: Path, allow_deep_decompile: bool = True) -> t
     # 1. コード部分が 3.5MB を超える場合はチャンク分割連続解析に切り替え
     if exec_bytes > THRESHOLD_3_5MB:
         mb = exec_bytes / (1024 * 1024)
-        print(f"  -> [Phase 2] 実行コード領域が 3.5MB 超 ({mb:.2f}MB) のため、チャンク分割連続解析モードへ切り替えます...")
+        print(tr(f"  -> [Phase 2] 実行コード領域が 3.5MB 超 ({mb:.2f}MB) のため、チャンク分割連続解析モードへ切り替えます...", f"  -> [Phase 2] Executable code section exceeds 3.5MB ({mb:.2f}MB); switching to chunked sequential analysis mode..."))
         all_clues_text, net_iocs = extract_all_binary_clues(file_path)
         chunked_summary = analyze_large_text_in_chunks(file_path.name, all_clues_text)
         report_block = (
@@ -1381,17 +1424,26 @@ def verify_report_grounding(report_md: str, raw_evidence: str) -> str:
             unverified.append(clean_t)
 
     if not unverified:
-        badge = "\n\n---\n> ✅ **自動整合性チェック合格:** レポート内の引用識別子はすべて元解析ログに実在することが確認されました。\n"
+        badge = tr("\n\n---\n> ✅ **自動整合性チェック合格:** レポート内の引用識別子はすべて元解析ログに実在することが確認されました。\n", "\n\n---\n> ✅ **Automated Grounding Check Passed:** All cited identifiers in the report were verified to exist in the raw analysis logs.\n")
         return report_md + badge
 
     warn_list = "\n".join(f"- `{item}`" for item in unverified[:15])
-    warning_box = (
-        f"\n\n---\n"
-        f"### ⚠️ 自動ハルシネーション警告（元ログ未確認の記述）\n"
-        f"以下の識別子はAIのレポート内で引用されていますが、**元の解析ツール出力（GTI / Capa / FLOSS / Ghidra等）からは直接確認できませんでした**。"
-        f"AIによる推測・補完（ハルシネーション）の可能性があるため、そのまま鵜呑みにせず元ログを確認してください。\n\n"
-        f"{warn_list}\n"
-    )
+    if LANG_MODE == "en":
+        warning_box = (
+            f"\n\n---\n"
+            f"### ⚠️ Automated Hallucination Warning (Unverified Identifiers)\n"
+            f"The following identifiers were cited in the AI report, **but could not be directly verified in the raw tool outputs (GTI / Capa / FLOSS / Ghidra, etc.)**."
+            f"Because this may be AI inference or hallucination, please verify against the raw logs before taking action.\n\n"
+            f"{warn_list}\n"
+        )
+    else:
+        warning_box = (
+            f"\n\n---\n"
+            f"### ⚠️ 自動ハルシネーション警告（元ログ未確認の記述）\n"
+            f"以下の識別子はAIのレポート内で引用されていますが、**元の解析ツール出力（GTI / Capa / FLOSS / Ghidra等）からは直接確認できませんでした**。"
+            f"AIによる推測・補完（ハルシネーション）の可能性があるため、そのまま鵜呑みにせず元ログを確認してください。\n\n"
+            f"{warn_list}\n"
+        )
     return report_md + warning_box
 
 # ==========================================
@@ -1408,12 +1460,12 @@ def save_reports(file_path: Path, file_hash: str, gti_summary: str, report_md: s
 
     cov_block = f"{coverage_note}\n\n" if coverage_note else ""
     header_md = (
-        f"# マルウェア自動トリアージ解析レポート\n\n"
-        f"- **解析日時:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-        f"- **対象ファイル:** `{file_path.name}`\n"
+        tr("# マルウェア自動トリアージ解析レポート\n\n", "# Automated Malware Triage Analysis Report\n\n") +
+        f"- **{tr('解析日時:', 'Analysis Date:')}** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+        f"- **{tr('対象ファイル:', 'Target File:')}** `{file_path.name}`\n"
         f"- **SHA256:** `{file_hash}`\n\n"
         f"{cov_block}"
-        f"### GTI 脅威インテリジェンス照会結果（生サマリー）\n"
+        + tr("### GTI 脅威インテリジェンス照会結果（生サマリー）\n", "### GTI Threat Intelligence Lookup Result (Raw Summary)\n") +
         f"{gti_summary}\n\n---\n\n"
     )
 
@@ -1428,10 +1480,10 @@ def save_reports(file_path: Path, file_hash: str, gti_summary: str, report_md: s
         body_html = f"<pre style='white-space: pre-wrap; font-family: sans-serif;'>{escaped}</pre>"
 
     html_template = f"""<!DOCTYPE html>
-<html lang="ja">
+<html lang="{LANG_MODE}">
 <head>
 <meta charset="UTF-8">
-<title>解析レポート - {file_path.name}</title>
+<title>{tr("解析レポート", "Analysis Report")} - {file_path.name}</title>
 <style>
   body {{ font-family: "Meiryo", "Yu Gothic", sans-serif; line-height: 1.6; max-width: 900px; margin: 30px auto; padding: 20px; background: #f8f9fa; color: #212529; }}
   .container {{ background: #ffffff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }}
@@ -1446,7 +1498,7 @@ def save_reports(file_path: Path, file_hash: str, gti_summary: str, report_md: s
 </html>"""
 
     html_path.write_text(html_template, encoding='utf-8')
-    print(f"[*] レポートを自動保存しました:")
+    print(tr("[*] レポートを自動保存しました:", "[*] Reports automatically saved:"))
     print(f"    - Markdown : {md_path}")
     print(f"    - HTML     : {html_path}")
 
@@ -1580,23 +1632,23 @@ def run_full_pipeline(target_path_str: str):
     file_hash = calculate_sha256(file_path)
 
     print("=" * 65)
-    print(f"[*] 統合自動解析パイプライン v3 開始")
-    print(f"[*] 対象ファイル : {file_path.name} ({file_size:,} bytes)")
+    print(tr("[*] 統合自動解析パイプライン v3 開始", "[*] Integrated Automated Analysis Pipeline v3 Started"))
+    print(f"[*] {tr('対象ファイル', 'Target File')} : {file_path.name} ({file_size:,} bytes)")
     print(f"[*] SHA256       : {file_hash}")
     print("=" * 65)
 
     category, cat_desc = check_file_category(file_path)
-    print(f"[*] カテゴリ判定 : {category.upper()} ({cat_desc})")
+    print(f"[*] {tr('カテゴリ判定', 'Category')}     : {category.upper()} ({cat_desc})")
 
     if category == "unsupported":
         print(f"\n[解析中断] {cat_desc}")
         return
 
-    print("[*] [Phase 3] GTI API に初期ハッシュを照会中...")
+    print(tr("[*] [Phase 3] GTI API に初期ハッシュを照会中...", "[*] [Phase 3] Querying initial file hash on GTI API..."))
     gti_summary, is_gti_malicious, extra_gti_iocs = query_gti_file(file_hash)
 
     if is_gti_malicious:
-        print("  -> [!] GTI により悪性脅威として確認されました。")
+        print(tr("  -> [!] GTI により悪性脅威として確認されました。", "  -> [!] Confirmed as a malicious threat by GTI."))
 
     technical_sections = []
     network_iocs = list(extra_gti_iocs)
@@ -1642,7 +1694,7 @@ def run_full_pipeline(target_path_str: str):
     # 抽出されたネットワークIoCをGTIに追加照会
     unique_iocs = list(set(network_iocs))[:5]
     if unique_iocs and GTI_API_KEY:
-        print(f"[*] [Phase 3] 抽出された通信先候補 ({len(unique_iocs)} 件) を GTI に追加照会中...")
+        print(tr(f"[*] [Phase 3] 抽出された通信先候補 ({len(unique_iocs)} 件) を GTI に追加照会中...", f"[*] [Phase 3] Querying {len(unique_iocs)} extracted network indicator(s) on GTI..."))
         ioc_res = [query_gti_ioc(val, typ) for typ, val in unique_iocs]
         ioc_res = [r for r in ioc_res if r]
         if ioc_res:
@@ -1650,23 +1702,23 @@ def run_full_pipeline(target_path_str: str):
 
     combined_tech_data = "\n\n".join(technical_sections)
     # チャンク分割解析やILSpy/Ghidra詳細解析が含まれる場合は、要約を切らないよう上限枠を拡張する
-    is_deep_analyzed = ("【チャンク分割連続解析サマリー】" in combined_tech_data) or ("自動逆コンパイル＆AIコード解析結果" in combined_tech_data)
+    is_deep_analyzed = (("【チャンク分割連続解析サマリー】" in combined_tech_data or "[Chunked Sequential Analysis Summary]" in combined_tech_data)) or ("自動逆コンパイル＆AIコード解析結果" in combined_tech_data)
     MAX_AI_CHARS = 6500 if is_deep_analyzed else 4200
     total_chars = len(combined_tech_data)
     sent_chars = min(total_chars, MAX_AI_CHARS)
     coverage_pct = (sent_chars / total_chars * 100) if total_chars > 0 else 100.0
 
     if total_chars <= MAX_AI_CHARS:
-        coverage_note = f"> 📊 **AI解析カバー率:** **100.0%**（抽出データ全 `{total_chars:,}` 文字をすべてAIへ送信済み／切り捨てなし）"
+        coverage_note = tr(f"> 📊 **AI解析カバー率:** **100.0%**（抽出データ全 `{total_chars:,}` 文字をすべてAIへ送信済み／切り捨てなし）", f"> 📊 **AI Analysis Coverage:** **100.0%** (All `{total_chars:,}` extracted characters sent to AI / No truncation)")
     else:
         dropped_chars = total_chars - sent_chars
         coverage_note = (
             f"> ⚠️ **AI解析カバー率:** **{coverage_pct:.1f}%**（全 `{total_chars:,}` 文字中 先頭 `{sent_chars:,}` 文字のみ解析 ／ **残り {100.0 - coverage_pct:.1f}% [`{dropped_chars:,}` 文字] が未解析**）\n"
             f"> ※ 切り捨てられた後半に重要処理が含まれる可能性があるため、必要に応じて分割解析または生ログ確認を行ってください。"
         )
-    print(f"[*] AI解析カバー率: {coverage_pct:.1f}% ({sent_chars:,} / {total_chars:,} 文字)")
+    print(tr(f"[*] AI解析カバー率: {coverage_pct:.1f}% ({sent_chars:,} / {total_chars:,} 文字)", f"[*] AI Analysis Coverage: {coverage_pct:.1f}% ({sent_chars:,} / {total_chars:,} chars)"))
 
-    has_clean_gti = ("検知エンジン数: 0 (悪性)" in gti_summary) or ("検知エンジン数: 0 (悪性)" in combined_tech_data)
+    has_clean_gti = ("検知エンジン数: 0 (悪性)" in gti_summary or "Detection Engines: 0 (Malicious)" in gti_summary) or ("検知エンジン数: 0 (悪性)" in combined_tech_data)
     has_dangerous_script_or_macro = any(k in combined_tech_data for k in ["【重要警告】", "【自動XOR復号成功】", "Suspicious", "autoexec", "AutoOpen"])
     is_gti_clean = has_clean_gti and (not is_gti_malicious) and (not has_dangerous_script_or_macro)
 
@@ -1734,12 +1786,49 @@ SHA256: {file_hash}
 {combined_tech_data[:MAX_AI_CHARS]}
 """
 
-    print(f"\n[*] ローカルAI ({MODEL_NAME}) で最終統合レポートを生成中...\n")
+    print(tr(f"\n[*] ローカルAI ({MODEL_NAME}) で最終統合レポートを生成中...\n", f"\n[*] Generating final integrated report with local AI ({MODEL_NAME})...\n"))
     print("=" * 65)
-    print("【統合マルウェア解析レポート】")
+    print(tr("【統合マルウェア解析レポート】", "[Integrated Malware Analysis Report]"))
     print("=" * 65 + "\n")
 
     report_chunks = []
+    if LANG_MODE == "en":
+        en_ov = ""
+        if is_gti_malicious:
+            en_ov = "- [CRITICAL: CONFIRMED MALICIOUS] GTI Threat Intelligence confirms this file is malicious. Rate Overall Risk as HIGH and explain the attack mechanism.\n"
+        elif is_gti_clean:
+            en_ov = "- [CRITICAL: FALSE POSITIVE BRAKE] GTI shows 0 detections across 70+ engines with no clear C2. Rate Overall Risk as LOW or SAFE (likely legitimate software).\n"
+        prompt = (
+            "You are a senior security analyst. Write a comprehensive malware triage report strictly in English based on the GTI Threat Intelligence and Local Analysis data below.\n\n"
+            "[STRICT RULES]\n"
+            f"{en_ov}"
+            "- State objective GTI detection facts accurately (do not confuse Undetected 0/75 with Unregistered).\n"
+            "- Analyze specific tags, strings, and behaviors from local tools (olevba, capa, floss, box-js, Ghidra, etc.).\n"
+            "- Separate facts from inference. Never fabricate MD5/SHA1 hashes not present in the input.\n"
+            "- Quote actual API names, strings, URLs, and IPs from the input using backticks.\n"
+            "- Omit greetings and write 1500-2000 characters in English.\n\n"
+            "[OUTPUT FORMAT]\n"
+            "### 1. Overall Risk & Objective Facts\n"
+            "- **AI Overall Risk Assessment:** (High / Medium / Low / Safe)\n"
+            "- **GTI Engine Fact:** (Exact GTI status)\n"
+            f"- **Sample Classification:** {cat_desc}\n"
+            "- **Suspected Threat Identity:** (3-line summary)\n\n"
+            "### 2. Technical Behavior & Attack Mechanism\n"
+            "(Bullet points combining local analysis tags, obfuscation, C2 communication, and GTI associations)\n\n"
+            "### 3. Dual-Perspective Evaluation (Malicious vs. Benign/False Positive)\n"
+            "- **Indicators of Threat:**\n"
+            "- **Indicators of Legitimate Software / False Positive:**\n\n"
+            "### 4. Extracted IoCs (Indicators of Compromise)\n"
+            "(List all actual SHA256, filenames, sender emails, URLs, domains, and IPs from the input. Separate legitimate cloud infrastructure at the bottom.)\n\n"
+            "### 5. Recommended Initial Incident Response\n"
+            "(Numbered actionable steps for containment, blocking, and escalation)\n\n"
+            "### 6. Extracted / Decrypted Dropped Files\n"
+            "(List files in `extracted_drops` with full paths, or state 'None'.)\n\n"
+            f"=== Sample Info ===\nFilename: {file_path.name}\nSHA256: {file_hash}\n\n"
+            f"=== GTI Threat Intelligence ===\n{gti_summary}\n\n"
+            f"=== Local Analysis Data ===\n{combined_tech_data[:MAX_AI_CHARS]}\n"
+        )
+
     chat_history = [{'role': 'user', 'content': prompt}]
 
     try:
@@ -1747,13 +1836,14 @@ SHA256: {file_hash}
             model=MODEL_NAME,
             messages=chat_history,
             stream=True,
+            think=False,
             options={
                 'temperature': 0.1,
                 'num_ctx': 12288,
                 'num_predict': -1
             }
         )
-        print("[*] AI 思考中", end="", flush=True)
+        print(tr("[*] AI 思考中", "[*] AI Thinking"), end="", flush=True)
         thinking_shown = False
         thinking_count = 0
         for chunk in stream:
@@ -1776,33 +1866,34 @@ SHA256: {file_hash}
         raw_evidence = f"{file_path.name}\n{file_hash}\n{gti_summary}\n{combined_tech_data}"
         verified_report = verify_report_grounding(full_report_text, raw_evidence)
         save_reports(file_path, file_hash, gti_summary, verified_report, coverage_note)
-        print("[*] 全パイプライン処理完了")
+        print(tr("[*] 全パイプライン処理完了", "[*] Full Pipeline Processing Complete"))
 
         # 会話履歴にAIの初期レポートを追加して「更問いモード」へ移行
         chat_history.append({'role': 'assistant', 'content': full_report_text})
 
         print("\n" + "=" * 65)
-        print("[*] 追加質問（更問い）モード: 解析結果について続けて質問できます。")
-        print("[*] 終了する場合は何も入力せず Enter（または exit）を押してください。")
+        print(tr("[*] 追加質問（更問い）モード: 解析結果について続けて質問できます。", "[*] Follow-up Q&A Mode: You can ask further questions about the analysis results."))
+        print(tr("[*] 終了する場合は何も入力せず Enter（または exit）を押してください。", "[*] Press Enter with empty input (or type exit) to quit."))
         print("=" * 65)
 
         while True:
             try:
-                user_q = input("\n質問 > ").strip()
+                user_q = input(tr("\n質問 > ", "\nQuestion > ")).strip()
             except (EOFError, KeyboardInterrupt):
                 break
             if not user_q or user_q.lower() in ("exit", "quit", "q", "終了"):
-                print("[*] 対話モードを終了します。")
+                print(tr("[*] 対話モードを終了します。", "[*] Exiting interactive mode."))
                 break
 
             chat_history.append({'role': 'user', 'content': user_q})
-            print("\n回答 > ", end="", flush=True)
+            print(tr("\n回答 > ", "\nAnswer > "), end="", flush=True)
 
             ans_chunks = []
             q_stream = ollama.chat(
                 model=MODEL_NAME,
                 messages=chat_history,
                 stream=True,
+            think=False,
                 options={
                     'temperature': 0.2,
                     'num_ctx': 12288,
@@ -1829,18 +1920,18 @@ SHA256: {file_hash}
             chat_history.append({'role': 'assistant', 'content': "".join(ans_chunks)})
 
     except Exception as e:
-        print(f"\n[エラー] Ollama との通信に失敗しました: {e}")
+        print(tr(f"\n[エラー] Ollama との通信に失敗しました: {e}", f"\n[ERROR] Failed to communicate with Ollama: {e}"))
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python auto_triage.py <target_file>")
+        print("Usage: python triai.py <target_file> [--lang en|ja]")
         sys.exit(1)
 
     for raw_arg in sys.argv[1:]:
         cleaned_arg = raw_arg.strip().strip('"').strip("'")
         target = Path(cleaned_arg)
         if not target.exists():
-            print(f"[ERROR] ファイルが見つかりません: {target}")
+            print(tr(f"[ERROR] ファイルが見つかりません: {target}", f"[ERROR] File not found: {target}"))
             continue
         run_full_pipeline(target)
 
